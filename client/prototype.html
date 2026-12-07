@@ -1,0 +1,387 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyAI - Task Manager</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f4f6;
+            color: #1f2937;
+            padding: 30px 16px;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: auto;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #6b7280;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        h2 {
+            font-size: 19px;
+            margin-bottom: 16px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .add-btn {
+            background: #2563eb;
+            color: white;
+            width: 100%;
+        }
+
+        .task {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .task:last-child {
+            border-bottom: none;
+        }
+
+        .task-info {
+            flex: 1;
+        }
+
+        .task-info h3 {
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .task-info p {
+            font-size: 13px;
+            color: #6b7280;
+        }
+
+        .completed h3 {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+
+        .actions {
+            display: flex;
+            gap: 7px;
+        }
+
+        .toggle-btn {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .delete-btn {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .status {
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .error {
+            color: #dc2626;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .empty {
+            color: #6b7280;
+            text-align: center;
+            padding: 20px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container">
+
+        <h1>StudyAI Task Manager</h1>
+        <p class="subtitle">Manage your study tasks in one place.</p>
+
+        <!-- Add Task Form -->
+        <section class="card">
+            <h2>Add a New Task</h2>
+
+            <form id="taskForm">
+                <input
+                    type="text"
+                    id="taskTitle"
+                    placeholder="Enter task title"
+                    required
+                >
+
+                <input
+                    type="text"
+                    id="taskSubject"
+                    placeholder="Enter subject"
+                    required
+                >
+
+                <select id="taskPriority">
+                    <option value="low">Low Priority</option>
+                    <option value="medium" selected>Medium Priority</option>
+                    <option value="high">High Priority</option>
+                </select>
+
+                <button type="submit" class="add-btn">
+                    Add Task
+                </button>
+            </form>
+        </section>
+
+        <!-- Task List -->
+        <section class="card">
+            <h2>My Tasks</h2>
+
+            <input
+                type="search"
+                id="searchInput"
+                placeholder="Search tasks..."
+            >
+
+            <p id="loading" class="status">Loading tasks...</p>
+            <p id="errorMessage" class="error" hidden></p>
+
+            <div id="taskList"></div>
+        </section>
+
+    </main>
+
+    <script>
+        // Mock task data
+        let tasks = [
+            {
+                id: 1,
+                title: "Complete JavaScript Assignment",
+                subject: "JavaScript",
+                priority: "high",
+                completed: false
+            },
+            {
+                id: 2,
+                title: "Prepare React Project",
+                subject: "React",
+                priority: "medium",
+                completed: false
+            },
+            {
+                id: 3,
+                title: "Learn Node.js",
+                subject: "Node.js",
+                priority: "low",
+                completed: true
+            }
+        ];
+
+        let nextId = 4;
+
+        // Get HTML elements
+        const taskForm = document.getElementById("taskForm");
+        const taskList = document.getElementById("taskList");
+        const searchInput = document.getElementById("searchInput");
+        const loading = document.getElementById("loading");
+        const errorMessage = document.getElementById("errorMessage");
+
+        // Display tasks
+        const renderTasks = () => {
+            const searchValue = searchInput.value.toLowerCase();
+
+            const filteredTasks = tasks.filter(task =>
+                task.title.toLowerCase().includes(searchValue) ||
+                task.subject.toLowerCase().includes(searchValue)
+            );
+
+            taskList.innerHTML = "";
+
+            if (filteredTasks.length === 0) {
+                taskList.innerHTML =
+                    '<p class="empty">No tasks found.</p>';
+                return;
+            }
+
+            filteredTasks.forEach(task => {
+                const taskElement = document.createElement("div");
+
+                taskElement.className = "task";
+
+                taskElement.innerHTML = `
+                    <div class="task-info ${task.completed ? "completed" : ""}">
+                        <h3>${escapeHTML(task.title)}</h3>
+                        <p>
+                            ${escapeHTML(task.subject)}
+                            | ${escapeHTML(task.priority)}
+                            | ${task.completed ? "Completed" : "Pending"}
+                        </p>
+                    </div>
+
+                    <div class="actions">
+                        <button
+                            class="toggle-btn"
+                            data-action="toggle"
+                            data-id="${task.id}"
+                        >
+                            ${task.completed ? "Undo" : "Complete"}
+                        </button>
+
+                        <button
+                            class="delete-btn"
+                            data-action="delete"
+                            data-id="${task.id}"
+                        >
+                            Delete
+                        </button>
+                    </div>
+                `;
+
+                taskList.appendChild(taskElement);
+            });
+        };
+
+        // Prevent user input from being interpreted as HTML
+        const escapeHTML = (value) => {
+            return String(value).replace(/[&<>"']/g, character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[character]);
+        };
+
+        // Load mock tasks
+        const loadTasks = async () => {
+            try {
+                loading.hidden = false;
+                errorMessage.hidden = true;
+
+                // Simulate API loading
+                await new Promise(resolve => setTimeout(resolve, 500));
+
+                renderTasks();
+
+            } catch (error) {
+                errorMessage.textContent =
+                    "Unable to load tasks. Please try again.";
+                errorMessage.hidden = false;
+
+            } finally {
+                loading.hidden = true;
+            }
+        };
+
+        // Add task using form
+        taskForm.addEventListener("submit", event => {
+            event.preventDefault();
+
+            try {
+                const title =
+                    document.getElementById("taskTitle").value.trim();
+
+                const subject =
+                    document.getElementById("taskSubject").value.trim();
+
+                const priority =
+                    document.getElementById("taskPriority").value;
+
+                if (!title || !subject) {
+                    throw new Error("Please enter a title and subject.");
+                }
+
+                tasks.push({
+                    id: nextId++,
+                    title,
+                    subject,
+                    priority,
+                    completed: false
+                });
+
+                taskForm.reset();
+                renderTasks();
+
+            } catch (error) {
+                errorMessage.textContent = error.message;
+                errorMessage.hidden = false;
+            }
+        });
+
+        // Event delegation for all task actions
+        taskList.addEventListener("click", event => {
+            const button = event.target.closest("button[data-action]");
+
+            if (!button || !taskList.contains(button)) {
+                return;
+            }
+
+            const id = Number(button.dataset.id);
+            const action = button.dataset.action;
+
+            if (action === "toggle") {
+                tasks = tasks.map(task =>
+                    task.id === id
+                        ? { ...task, completed: !task.completed }
+                        : task
+                );
+            }
+
+            if (action === "delete") {
+                tasks = tasks.filter(task => task.id !== id);
+            }
+
+            renderTasks();
+        });
+
+        // Real-time search
+        searchInput.addEventListener("input", () => {
+            renderTasks();
+        });
+
+        // Start loading tasks
+        loadTasks();
+    </script>
+</body>
+</html>
