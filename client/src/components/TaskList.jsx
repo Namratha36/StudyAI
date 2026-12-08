@@ -1,7 +1,7 @@
 
 import TaskCard from "./TaskCard";
 
-function TaskList({ tasks }) {
+function TaskList({ tasks, onEditTask, onStatusChange }) {
     return (
         <section className="task-list" id="tasks">
             <h2>My Tasks</h2>
@@ -13,6 +13,8 @@ function TaskList({ tasks }) {
                     <TaskCard
                         key={task.id}
                         task={task}
+                        onEditTask={onEditTask}
+                        onStatusChange={onStatusChange}
                     />
                 ))
             )}

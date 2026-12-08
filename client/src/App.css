@@ -135,3 +135,110 @@
         gap: 15px;
     }
 }
+
+
+
+/* Form groups */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+}
+
+/* Validation errors */
+.error-message {
+    color: red;
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+.form-group small {
+    color: #777;
+    font-size: 12px;
+    text-align: right;
+}
+
+/* Search bar */
+.search-bar {
+    margin: 20px 0;
+}
+
+.search-bar input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+/* Filter tabs */
+.filter-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 25px;
+}
+
+.filter-tabs button {
+    padding: 10px 18px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: white;
+    cursor: pointer;
+}
+
+.filter-tabs button.active {
+    background: #222;
+    color: white;
+    border-color: #222;
+}
+
+/* Edit form */
+.edit-task-form {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+}
+
+.edit-task-form form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.edit-task-form input,
+.edit-task-form select {
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+.edit-task-form button {
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    background: #222;
+    color: white;
+    cursor: pointer;
+}
+
+/* Task actions */
+.task-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.task-actions button,
+.task-actions select {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    cursor: pointer;
+}
