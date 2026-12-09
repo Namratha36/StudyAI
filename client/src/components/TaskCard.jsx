@@ -1,57 +1,61 @@
 
-function TaskCard({ task, onEditTask, onStatusChange }) {
-    const priorityColors = {
-        high: "red",
-        medium: "orange",
-        low: "green"
-    };
+import { Link } from "react-router-dom";
+import { useTasks } from "../context/useTasks";
 
-    const handleStatusChange = (event) => {
-        onStatusChange({
-            ...task,
-            status: event.target.value
-        });
-    };
+function TaskCard({ task }) {
+  const { updateTask } = useTasks();
 
-    return (
-        <div className="task-card">
-            <div className="task-details">
-                <h3>{task.title}</h3>
+  const priorityColors = {
+    high: "red",
+    medium: "orange",
+    low: "green",
+  };
 
-                <p>Subject: {task.subject}</p>
+  const priorityColor =
+    priorityColors[(task.priority || "").toLowerCase()] || "gray";
 
-                <p>Status: {task.status || "Pending"}</p>
-            </div>
+  const handleStatusChange = (event) => {
+    updateTask(task.id, {
+      status: event.target.value,
+    });
+  };
 
-            <span
-                className="priority-badge"
-                style={{
-                    backgroundColor:
-                        priorityColors[task.priority.toLowerCase()] || "gray"
-                }}
-            >
-                {task.priority}
-            </span>
+  return (
+    <div className="task-card">
+      <div className="task-details">
+        <h3>{task.title}</h3>
 
-            <div className="task-actions">
-                <button
-                    type="button"
-                    onClick={() => onEditTask(task)}
-                >
-                    Edit
-                </button>
+        <p>Subject: {task.subject}</p>
 
-                <select
-                    value={task.status || "Pending"}
-                    onChange={handleStatusChange}
-                >
-                    <option value="Pending">Pending</option>
-                    <option value="In-Progress">In-Progress</option>
-                    <option value="Completed">Completed</option>
-                </select>
-            </div>
-        </div>
-    );
+        <p>Status: {task.status || "Pending"}</p>
+      </div>
+
+      <span
+        className="priority-badge"
+        style={{
+          backgroundColor:
+            priorityColor,
+        }}
+      >
+        {task.priority}
+      </span>
+
+      <div className="task-actions">
+        <select
+          value={task.status || "Pending"}
+          onChange={handleStatusChange}
+        >
+          <option value="Pending">Pending</option>
+          <option value="In-Progress">In-Progress</option>
+          <option value="Completed">Completed</option>
+        </select>
+
+        <Link to={`/tasks/${task.id}`}>
+          View Details
+        </Link>
+      </div>
+    </div>
+  );
 }
 
 export default TaskCard;
