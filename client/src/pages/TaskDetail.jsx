@@ -1,58 +1,67 @@
-
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useTasks } from "../context/useTasks";
 
 function TaskDetail() {
-  const { id } = useParams();
-  const navigate = useNavigate();
+    const { id } = useParams();
+    const navigate = useNavigate();
 
-  const { tasks, updateTask, deleteTask } = useTasks();
+    const { tasks, updateTask, deleteTask } = useTasks();
 
-  const task = tasks.find(
-    (item) => String(item.id) === id
-  );
-
-  if (!task) {
-    return (
-      <div>
-        <h2>Task Not Found</h2>
-        <Link to="/dashboard">Back to Dashboard</Link>
-      </div>
+    const task = tasks.find(
+        (item) => String(item.id) === id
     );
-  }
 
-  function handleComplete() {
-    updateTask(task.id, { status: "Completed" });
-  }
+    if (!task) {
+        return (
+            <div>
+                <h2>Task Not Found</h2>
+                <Link to="/dashboard">Back to Dashboard</Link>
+            </div>
+        );
+    }
 
-  function handleDelete() {
-    deleteTask(task.id);
-    navigate("/dashboard");
-  }
+    async function handleComplete() {
+        try {
+            await updateTask(task.id, {
+                status: "Completed",
+            });
+        } catch (error) {
+            console.error("Failed to update task:", error);
+        }
+    }
 
-  return (
-    <div className="container">
-      <h1>Task Details</h1>
+    async function handleDelete() {
+        try {
+            await deleteTask(task.id);
+            navigate("/dashboard");
+        } catch (error) {
+            console.error("Failed to delete task:", error);
+        }
+    }
 
-      <h2>{task.title}</h2>
+    return (
+        <div className="container">
+            <h1>Task Details</h1>
 
-      <p>Subject: {task.subject}</p>
-      <p>Priority: {task.priority}</p>
-      <p>Status: {task.status}</p>
+            <h2>{task.title}</h2>
 
-      <button onClick={handleComplete}>
-        Mark as Completed
-      </button>
+            <p>Subject: {task.subject}</p>
+            <p>Priority: {task.priority}</p>
+            <p>Status: {task.status}</p>
 
-      <button onClick={handleDelete}>
-        Delete Task
-      </button>
+            <button onClick={handleComplete}>
+                Mark as Completed
+            </button>
 
-      <br /><br />
+            <button onClick={handleDelete}>
+                Delete Task
+            </button>
 
-      <Link to="/dashboard">Back to Dashboard</Link>
-    </div>
-  );
+            <br /><br />
+
+            <Link to="/dashboard">Back to Dashboard</Link>
+        </div>
+    );
 }
 
 export default TaskDetail;

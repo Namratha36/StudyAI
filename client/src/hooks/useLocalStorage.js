@@ -6,7 +6,6 @@ function useLocalStorage(key, initialValue) {
   const [value, setValue] = useState(() => {
     try {
       const storedValue = localStorage.getItem(key);
-
       return storedValue !== null
         ? JSON.parse(storedValue)
         : initialValue;
@@ -18,7 +17,7 @@ function useLocalStorage(key, initialValue) {
 
   useEffect(() => {
     localStorage.setItem(key, JSON.stringify(value));
-  }, [key, value]);
+}, [key, value]);
 
   return [value, setValue];
 }

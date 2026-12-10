@@ -1,7 +1,5 @@
-import { createContext } from "react";
+import AuthContext from "./AuthContext";
 import useLocalStorage from "../hooks/useLocalStorage";
-
-export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
     const [user, setUser] = useLocalStorage("studyai-user", null);

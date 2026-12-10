@@ -1,11 +1,16 @@
-import { createContext, useState } from "react";
+import { useState, useCallback } from "react";
+import TaskContext from "./TaskContext";
 import useLocalStorage from "../hooks/useLocalStorage";
 
-export const TaskContext = createContext(null);
+import {
+    updateTask as updateTaskService,
+    deleteTask as deleteTaskService,
+} from "../services/taskService";
 
 export function TaskProvider({ children }) {
     const [tasks, setTasks] = useLocalStorage("studyai-tasks", []);
     const [filter, setFilter] = useState("All");
+
 
     function addTask(newTask) {
         setTasks((previousTasks) => [
@@ -14,19 +19,31 @@ export function TaskProvider({ children }) {
         ]);
     }
 
-    function updateTask(taskId, updatedFields) {
-        setTasks((previousTasks) =>
-            previousTasks.map((task) =>
-                task.id === taskId
-                    ? { ...task, ...updatedFields }
-                    : task
-            )
-        );
+    async function updateTask(taskId, updatedFields) {
+        const updatedTask = await updateTaskService(taskId, updatedFields);
+
+        if (updatedTask) {
+            setTasks((previousTasks) =>
+                previousTasks.map((task) =>
+                    String(task.id) === String(taskId)
+                        ? updatedTask
+                        : task
+                )
+            );
+        }
     }
 
-    function deleteTask(taskId) {
+    const replaceTasks = useCallback((updatedTasks) => {
+    setTasks(updatedTasks);
+}, [setTasks]);
+
+    async function deleteTask(taskId) {
+        await deleteTaskService(taskId);
+
         setTasks((previousTasks) =>
-            previousTasks.filter((task) => task.id !== taskId)
+            previousTasks.filter(
+                (task) => String(task.id) !== String(taskId)
+            )
         );
     }
 
@@ -43,6 +60,7 @@ export function TaskProvider({ children }) {
                 addTask,
                 updateTask,
                 deleteTask,
+                replaceTasks,
                 filter,
                 setFilter,
             }}

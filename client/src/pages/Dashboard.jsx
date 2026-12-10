@@ -1,75 +1,130 @@
-
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { getTasks, createTask } from "../services/taskService";
 import { useAuth } from "../context/useAuth";
 import { useTasks } from "../context/useTasks";
 
 import AddTaskForm from "../components/AddTaskForm";
 import TaskList from "../components/TaskList";
+import LoadingSpinner from "../components/LoadingSpinner";
+import ErrorMessage from "../components/ErrorMessage";
+import EmptyState from "../components/EmptyState";
+import StatsBar from "../components/StatsBar";
+
+import useFetch from "../hooks/useFetch";
+
 
 function Dashboard() {
-  const { user, logout } = useAuth();
+    const { user, logout } = useAuth();
 
-  const {
+    const {
     tasks,
     filteredTasks,
-    addTask,
+    replaceTasks,
     filter,
     setFilter,
-  } = useTasks();
+} = useTasks();
 
-  const navigate = useNavigate();
 
-  function handleLogout() {
-    logout();
-    navigate("/login");
-  }
 
-  const filters = [
-    "All",
-    "Pending",
-    "In-Progress",
-    "Completed",
-  ];
+    const navigate = useNavigate();
 
-  return (
-    <div className="container">
-      <h1>StudyAI Dashboard</h1>
+    const {
+        data: fetchedTasks,
+        loading,
+        error,
+        refetch,
+    } = useFetch(getTasks);
 
-      <h2>Welcome, {user?.name || user?.email}!</h2>
+    // Synchronize fetched tasks with TaskContext
+   useEffect(() => {
+    if (
+        Array.isArray(fetchedTasks) &&
+        (fetchedTasks.length > 0 || tasks.length === 0)
+    ) {
+        replaceTasks(fetchedTasks);
+    }
+}, [fetchedTasks, tasks.length, replaceTasks]);
 
-      <p>Total Tasks: {tasks.length}</p>
+async function handleAddTask(newTask) {
+    try {
+        const savedTask = await createTask(newTask);
 
-      <button onClick={handleLogout}>
-        Logout
-      </button>
+        replaceTasks([
+            ...tasks,
+            savedTask,
+        ]);
+    } catch (error) {
+        console.error("Failed to create task:", error);
+    }
+}
 
-      <hr />
 
-      <h2>Add a New Task</h2>
+    function handleLogout() {
+        logout();
+        navigate("/login");
+    }
 
-      <AddTaskForm onAddTask={addTask} />
+    const filters = [
+        "All",
+        "Pending",
+        "In-Progress",
+        "Completed",
+    ];
 
-      <h2>Your Tasks</h2>
+    return (
+        <div className="container">
+            <h1>StudyAI Dashboard</h1>
 
-      <div>
-        {filters.map((item) => (
-          <button
-            key={item}
-            onClick={() => setFilter(item)}
-            style={{
-              margin: "5px",
-              fontWeight: filter === item ? "bold" : "normal",
-            }}
-          >
-            {item}
-          </button>
-        ))}
-      </div>
+            <h2>Welcome, {user?.name || user?.email}!</h2>
 
-      <TaskList tasks={filteredTasks} />
+            <button onClick={handleLogout}>
+                Logout
+            </button>
 
-    </div>
-  );
+            <hr />
+
+            <StatsBar tasks={tasks} />
+
+            <h2>Add a New Task</h2>
+
+           <AddTaskForm onAddTask={handleAddTask} />
+
+            <h2>Your Tasks</h2>
+
+            <div>
+                {filters.map((item) => (
+                    <button
+                        key={item}
+                        onClick={() => setFilter(item)}
+                        style={{
+                            margin: "5px",
+                            fontWeight: filter === item ? "bold" : "normal",
+                        }}
+                    >
+                        {item}
+                    </button>
+                ))}
+            </div>
+
+            {loading && <LoadingSpinner />}
+
+            {error && (
+                <ErrorMessage
+                    message={error}
+                    onRetry={refetch}
+                />
+            )}
+
+            {!loading && !error && tasks.length === 0 && (
+                <EmptyState />
+            )}
+
+            {!loading && !error && tasks.length > 0 && (
+                <TaskList tasks={filteredTasks} />
+            )}
+        </div>
+    );
 }
 
 export default Dashboard;
