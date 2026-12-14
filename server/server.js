@@ -3,15 +3,27 @@ const express = require("express");
 const dotenv = require("dotenv");
 const cors = require("cors");
 
+// Import routes
+const taskRoutes = require("./routes/taskRoutes");
+
+// Import middleware
+const logger = require("./middleware/logger");
+
+const {
+  notFound,
+  errorHandler,
+} = require("./middleware/errorHandler");
+
 // Load environment variables
 dotenv.config();
 
 // Initialize Express application
 const app = express();
 
-// Middleware
+// Global middleware
 app.use(cors());
 app.use(express.json());
+app.use(logger);
 
 // Health check API
 app.get("/api/health", (req, res) => {
@@ -20,6 +32,15 @@ app.get("/api/health", (req, res) => {
     message: "StudyAI Backend is running successfully!",
   });
 });
+
+// Register task routes
+app.use("/api/tasks", taskRoutes);
+
+// Handle invalid routes
+app.use(notFound);
+
+// Global error handler
+app.use(errorHandler);
 
 // Start server
 const PORT = process.env.PORT || 5000;
