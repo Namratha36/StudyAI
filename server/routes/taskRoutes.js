@@ -3,28 +3,30 @@ const express = require("express");
 
 const router = express.Router();
 
-// Import controllers
 const {
-  getTasks,
-  getTaskById,
-  createTask,
-  updateTask,
-  deleteTask,
+    getTasks,
+    getTaskById,
+    createTask,
+    updateTask,
+    deleteTask
 } = require("../controllers/taskController");
 
-// Import validation middleware
 const validateTask = require("../middleware/validateTask");
+const protect = require("../middleware/auth");
+
+// Protect every task endpoint
+router.use(protect);
 
 // GET all tasks
 router.get("/", getTasks);
 
-// GET one task
+// GET task by ID
 router.get("/:id", getTaskById);
 
-// CREATE task with validation
+// CREATE task
 router.post("/", validateTask, createTask);
 
-// UPDATE task with validation
+// UPDATE task
 router.put("/:id", validateTask, updateTask);
 
 // DELETE task

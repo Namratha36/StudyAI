@@ -1,5 +1,6 @@
 
 const express = require("express");
+const authRoutes = require("./routes/authRoutes");
 const dotenv = require("dotenv");
 const cors = require("cors");
 
@@ -25,7 +26,7 @@ app.use(cors());
 app.use(express.json());
 app.use(logger);
 
-// Health check API
+// Health check route
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -33,7 +34,11 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Register task routes
+// Authentication API routes
+app.use("/api/auth", authRoutes);
+
+
+// Task API routes
 app.use("/api/tasks", taskRoutes);
 
 // Handle invalid routes
