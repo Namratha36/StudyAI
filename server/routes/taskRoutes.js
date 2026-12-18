@@ -1,10 +1,9 @@
 
 const express = require("express");
-
 const router = express.Router();
 
 const {
-    getTasks,
+    getAllTasks,
     getTaskById,
     createTask,
     updateTask,
@@ -12,13 +11,13 @@ const {
 } = require("../controllers/taskController");
 
 const validateTask = require("../middleware/validateTask");
-const protect = require("../middleware/auth");
+const { protect } = require("../middleware/auth");
 
 // Protect every task endpoint
 router.use(protect);
 
-// GET all tasks
-router.get("/", getTasks);
+// GET all tasks with pagination
+router.get("/", getAllTasks);
 
 // GET task by ID
 router.get("/:id", getTaskById);

@@ -1,9 +1,8 @@
+
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 
-const { findUserById } = require("../data/users");
-
-// Protect routes using JWT
-const protect = (req, res, next) => {
+const protect = async (req, res, next) => {
     try {
         let token;
 
@@ -18,41 +17,40 @@ const protect = (req, res, next) => {
         if (!token) {
             return res.status(401).json({
                 success: false,
-                message: "Not authorized. Please login."
+                message: "Not authorized. No token provided."
             });
         }
 
-        // Verify JWT
+        // Verify JWT token
         const decoded = jwt.verify(
             token,
             process.env.JWT_SECRET
         );
 
-        // Find authenticated user
-        const user = findUserById(decoded.id);
+        // Find user in MongoDB
+        const user = await User.findById(decoded.id);
 
         if (!user) {
             return res.status(401).json({
                 success: false,
-                message: "User no longer exists"
+                message: "Not authorized. User not found."
             });
         }
 
-        // Attach user to request
+        // Attach authenticated user to request
         req.user = {
-            id: user.id,
-            email: user.email,
-            name: user.name
+            id: user._id.toString(),
+            name: user.name,
+            email: user.email
         };
 
         next();
-
     } catch (error) {
         return res.status(401).json({
             success: false,
-            message: "Invalid or expired token"
+            message: "Not authorized. Invalid or expired token."
         });
     }
 };
 
-module.exports = protect;
+module.exports = { protect };

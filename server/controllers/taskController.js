@@ -1,180 +1,164 @@
 
-const { task } = require("../data/sampleData");
+const Task = require("../models/Task");
 
-// Keep existing sample tasks, but do not expose them
-// to newly registered users.
-let tasks = task.map((item) => ({
-    ...item,
-    status:
-        item.status === "inprogress"
-            ? "in-progress"
-            : item.status,
-    dueDate: new Date(item.dueDate),
-    userId: "system-demo"
-}));
-
-// Generate unique numeric task IDs
-const generateTaskId = () => {
-    return tasks.length
-        ? Math.max(...tasks.map(task => task.id)) + 1
-        : 1;
-};
-
-// 1. Get all tasks belonging to logged-in user
-const getTasks = (req, res) => {
-    let result = tasks.filter(
-        task => task.userId === req.user.id
-    );
-
-    // Filter by status
-    if (req.query.status) {
-        result = result.filter(
-            task =>
-                task.status.toLowerCase() ===
-                req.query.status.toLowerCase()
+// GET all tasks with pagination
+const getAllTasks = async (req, res, next) => {
+    try {
+        const page = Math.max(parseInt(req.query.page) || 1, 1);
+        const limit = Math.min(
+            Math.max(parseInt(req.query.limit) || 10, 1),
+            100
         );
-    }
 
-    // Filter by priority
-    if (req.query.priority) {
-        result = result.filter(
-            task =>
-                task.priority.toLowerCase() ===
-                req.query.priority.toLowerCase()
+        const skip = (page - 1) * limit;
+
+        // Only retrieve tasks belonging to the logged-in user
+        const filter = { userId: req.user.id };
+
+        const [tasks, total] = await Promise.all([
+            Task.find(filter)
+                .sort({ dueDate: 1 })
+                .skip(skip)
+                .limit(limit),
+
+            Task.countDocuments(filter)
+        ]);
+
+        res.status(200).json({
+            success: true,
+            count: tasks.length,
+            total,
+            page,
+            pages: Math.ceil(total / limit),
+            data: tasks
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// GET a single task by ID
+const getTaskById = async (req, res, next) => {
+    try {
+        const task = await Task.findOne({
+            _id: req.params.id,
+            userId: req.user.id
+        });
+
+        if (!task) {
+            return res.status(404).json({
+                success: false,
+                message: "Task not found"
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            data: task
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// CREATE a task
+const createTask = async (req, res, next) => {
+    try {
+        const { title, subject, status, priority, dueDate } = req.body;
+
+        const task = await Task.create({
+            title,
+            subject,
+            status,
+            priority,
+            dueDate,
+            userId: req.user.id
+        });
+
+        res.status(201).json({
+            success: true,
+            message: "Task created successfully",
+            data: task
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// UPDATE a task
+const updateTask = async (req, res, next) => {
+    try {
+        const allowedFields = [
+            "title",
+            "subject",
+            "status",
+            "priority",
+            "dueDate"
+        ];
+
+        const updates = {};
+
+        for (const field of allowedFields) {
+            if (req.body[field] !== undefined) {
+                updates[field] = req.body[field];
+            }
+        }
+
+        const task = await Task.findOneAndUpdate(
+            {
+                _id: req.params.id,
+                userId: req.user.id
+            },
+            updates,
+            {
+                new: true,
+                runValidators: true
+            }
         );
-    }
 
-    // Sort by due date
-    if (req.query.sortBy === "date") {
-        const order = req.query.order === "desc" ? -1 : 1;
+        if (!task) {
+            return res.status(404).json({
+                success: false,
+                message: "Task not found"
+            });
+        }
 
-        result.sort(
-            (a, b) =>
-                (new Date(a.dueDate) - new Date(b.dueDate)) * order
-        );
-    }
-
-    res.status(200).json({
-        success: true,
-        count: result.length,
-        data: result
-    });
-};
-
-// 2. Get a single task belonging to logged-in user
-const getTaskById = (req, res) => {
-    const id = Number(req.params.id);
-
-    const foundTask = tasks.find(
-        task =>
-            task.id === id &&
-            task.userId === req.user.id
-    );
-
-    if (!foundTask) {
-        return res.status(404).json({
-            success: false,
-            message: "Task not found"
+        res.status(200).json({
+            success: true,
+            message: "Task updated successfully",
+            data: task
         });
+    } catch (error) {
+        next(error);
     }
-
-    res.status(200).json({
-        success: true,
-        data: foundTask
-    });
 };
 
-// 3. Create a task for logged-in user
-const createTask = (req, res) => {
-    const newTask = {
-        id: generateTaskId(),
-        title: req.body.title,
-        subject: req.body.subject,
-        status: req.body.status || "pending",
-        priority: req.body.priority || "Medium",
-        dueDate: req.body.dueDate
-            ? new Date(req.body.dueDate)
-            : null,
-
-        // Always use authenticated user ID.
-        // Never trust userId from request body.
-        userId: req.user.id
-    };
-
-    tasks.push(newTask);
-
-    res.status(201).json({
-        success: true,
-        message: "Task created successfully",
-        data: newTask
-    });
-};
-
-// 4. Update only the logged-in user's task
-const updateTask = (req, res) => {
-    const id = Number(req.params.id);
-
-    const taskIndex = tasks.findIndex(
-        task =>
-            task.id === id &&
-            task.userId === req.user.id
-    );
-
-    if (taskIndex === -1) {
-        return res.status(404).json({
-            success: false,
-            message: "Task not found"
+// DELETE a task
+const deleteTask = async (req, res, next) => {
+    try {
+        const task = await Task.findOneAndDelete({
+            _id: req.params.id,
+            userId: req.user.id
         });
-    }
 
-    // Prevent changing task ownership through request body.
-    const { userId, id: ignoredId, ...updates } = req.body;
+        if (!task) {
+            return res.status(404).json({
+                success: false,
+                message: "Task not found"
+            });
+        }
 
-    tasks[taskIndex] = {
-        ...tasks[taskIndex],
-        ...updates,
-        id,
-        userId: req.user.id,
-        dueDate: updates.dueDate
-            ? new Date(updates.dueDate)
-            : tasks[taskIndex].dueDate
-    };
-
-    res.status(200).json({
-        success: true,
-        message: "Task updated successfully",
-        data: tasks[taskIndex]
-    });
-};
-
-// 5. Delete only the logged-in user's task
-const deleteTask = (req, res) => {
-    const id = Number(req.params.id);
-
-    const taskIndex = tasks.findIndex(
-        task =>
-            task.id === id &&
-            task.userId === req.user.id
-    );
-
-    if (taskIndex === -1) {
-        return res.status(404).json({
-            success: false,
-            message: "Task not found"
+        res.status(200).json({
+            success: true,
+            message: "Task deleted successfully"
         });
+    } catch (error) {
+        next(error);
     }
-
-    const deletedTask = tasks.splice(taskIndex, 1)[0];
-
-    res.status(200).json({
-        success: true,
-        message: "Task deleted successfully",
-        data: deletedTask
-    });
 };
 
 module.exports = {
-    getTasks,
+    getAllTasks,
     getTaskById,
     createTask,
     updateTask,

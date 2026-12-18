@@ -35,12 +35,11 @@ const validateTask = (req, res, next) => {
   // Validate priority
   const validPriorities = ["high", "medium", "low"];
 
-  if (
-    priority !== undefined &&
-    !validPriorities.includes(
-      typeof priority === "string" ? priority.toLowerCase() : ""
-    )
-  ) {
+  if (typeof priority === "string") {
+    req.body.priority =
+        priority.charAt(0).toUpperCase() +
+        priority.slice(1).toLowerCase();
+  } else {
     errors.push("Priority must be High, Medium, or Low");
   }
 

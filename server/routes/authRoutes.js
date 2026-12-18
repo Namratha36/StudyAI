@@ -8,7 +8,7 @@ const {
     getMe
 } = require("../controllers/authController");
 
-const protect = require("../middleware/auth");
+const { protect } = require("../middleware/auth");
 
 // Register
 router.post("/register", register);

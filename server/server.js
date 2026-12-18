@@ -4,6 +4,9 @@ const authRoutes = require("./routes/authRoutes");
 const dotenv = require("dotenv");
 const cors = require("cors");
 
+// Import database connection
+const connectDB = require("./config/database");
+
 // Import routes
 const taskRoutes = require("./routes/taskRoutes");
 
@@ -11,8 +14,8 @@ const taskRoutes = require("./routes/taskRoutes");
 const logger = require("./middleware/logger");
 
 const {
-  notFound,
-  errorHandler,
+    notFound,
+    errorHandler,
 } = require("./middleware/errorHandler");
 
 // Load environment variables
@@ -28,15 +31,13 @@ app.use(logger);
 
 // Health check route
 app.get("/api/health", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "StudyAI Backend is running successfully!",
-  });
+    res.status(200).json({
+        success: true,
+        message: "StudyAI Backend is running successfully!",
+    });
 });
-
 // Authentication API routes
 app.use("/api/auth", authRoutes);
-
 
 // Task API routes
 app.use("/api/tasks", taskRoutes);
@@ -47,9 +48,20 @@ app.use(notFound);
 // Global error handler
 app.use(errorHandler);
 
-// Start server
+// Start server only after MongoDB connects
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`StudyAI server running on port ${PORT}`);
-});
+const startServer = async () => {
+    try {
+        await connectDB();
+
+        app.listen(PORT, () => {
+            console.log(`StudyAI server running on port ${PORT}`);
+        });
+    } catch (error) {
+        console.error("Failed to start server:", error.message);
+        process.exit(1);
+    }
+};
+
+startServer();
