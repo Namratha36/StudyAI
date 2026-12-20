@@ -9,6 +9,9 @@ const connectDB = require("./config/database");
 
 // Import routes
 const taskRoutes = require("./routes/taskRoutes");
+const subjectRoutes = require("./routes/subjectRoutes");
+const statsRoutes = require("./routes/statsRoutes");
+
 
 // Import middleware
 const logger = require("./middleware/logger");
@@ -41,6 +44,12 @@ app.use("/api/auth", authRoutes);
 
 // Task API routes
 app.use("/api/tasks", taskRoutes);
+
+// Subject API routes
+app.use("/api/subjects", subjectRoutes);
+
+// Dashboard statistics API
+app.use("/api/stats", statsRoutes);
 
 // Handle invalid routes
 app.use(notFound);

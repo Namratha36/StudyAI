@@ -9,10 +9,18 @@ const taskSchema = new mongoose.Schema(
             trim: true
         },
 
+        // Keep the subject name for existing frontend compatibility
         subject: {
             type: String,
             required: [true, "Subject is required"],
             trim: true
+        },
+
+        // Reference to the Subject document
+        subjectId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Subject",
+            default: null
         },
 
         status: {
@@ -43,9 +51,10 @@ const taskSchema = new mongoose.Schema(
     }
 );
 
-// Indexes for faster user-specific task queries
+// Indexes for faster queries
 taskSchema.index({ userId: 1, createdAt: -1 });
 taskSchema.index({ userId: 1, status: 1 });
+taskSchema.index({ userId: 1, subjectId: 1 });
 
 const Task = mongoose.model("Task", taskSchema);
 

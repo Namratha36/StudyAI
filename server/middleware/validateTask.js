@@ -1,67 +1,89 @@
 
+const mongoose = require("mongoose");
+
 const validateTask = (req, res, next) => {
-  const { title, subject, status, priority, dueDate } = req.body;
+    const { title, subject, subjectId, status, priority, dueDate } = req.body;
 
-  const errors = [];
+    const errors = [];
 
-  // Validate title
-  if (typeof title !== "string" || !title.trim()) {
-    errors.push("Title is required");
-  } else if (title.trim().length > 100) {
-    errors.push("Title cannot exceed 100 characters");
-  }
+    // Validate title
+    if (typeof title !== "string" || !title.trim()) {
+        errors.push("Title is required");
+    } else if (title.trim().length > 100) {
+        errors.push("Title cannot exceed 100 characters");
+    }
 
-  // Validate subject
-  if (typeof subject !== "string" || !subject.trim()) {
-    errors.push("Subject is required");
-  }
+    // Validate subject name or subject ID
+    const hasSubjectName =
+        typeof subject === "string" && subject.trim();
 
-  // Validate status
-  const validStatuses = [
-    "pending",
-    "completed",
-    "in-progress",
-  ];
+    const hasSubjectId =
+        typeof subjectId === "string" &&
+        mongoose.Types.ObjectId.isValid(subjectId);
 
-  if (
-    status !== undefined &&
-    !validStatuses.includes(
-      typeof status === "string" ? status.toLowerCase() : ""
-    )
-  ) {
-    errors.push("Status must be pending, completed, or in-progress");
-  }
+    if (!hasSubjectName && !hasSubjectId) {
+        errors.push("A valid subject or subjectId is required");
+    }
 
-  // Validate priority
-  const validPriorities = ["high", "medium", "low"];
+    if (
+        subjectId !== undefined &&
+        subjectId !== null &&
+        subjectId !== "" &&
+        !hasSubjectId
+    ) {
+        errors.push("Invalid subject ID");
+    }
 
-  if (typeof priority === "string") {
-    req.body.priority =
-        priority.charAt(0).toUpperCase() +
-        priority.slice(1).toLowerCase();
-  } else {
-    errors.push("Priority must be High, Medium, or Low");
-  }
+    // Validate status
+    const validStatuses = [
+        "pending",
+        "completed",
+        "in-progress"
+    ];
 
-  // Validate due date
-  if (
-    typeof dueDate !== "string" ||
-    !dueDate.trim() ||
-    Number.isNaN(Date.parse(dueDate))
-  ) {
-    errors.push("A valid due date is required");
-  }
+    if (status !== undefined) {
+        if (
+            typeof status !== "string" ||
+            !validStatuses.includes(status.toLowerCase())
+        ) {
+            errors.push("Status must be pending, completed, or in-progress");
+        } else {
+            req.body.status = status.toLowerCase();
+        }
+    }
 
-  // Return validation errors
-  if (errors.length > 0) {
-    return res.status(400).json({
-      success: false,
-      message: "Validation failed",
-      errors,
-    });
-  }
+    // Validate priority
+    const validPriorities = ["high", "medium", "low"];
 
-  next();
+    if (
+        typeof priority !== "string" ||
+        !validPriorities.includes(priority.toLowerCase())
+    ) {
+        errors.push("Priority must be High, Medium, or Low");
+    } else {
+        req.body.priority =
+            priority.charAt(0).toUpperCase() +
+            priority.slice(1).toLowerCase();
+    }
+
+    // Validate due date
+    if (
+        typeof dueDate !== "string" ||
+        !dueDate.trim() ||
+        Number.isNaN(Date.parse(dueDate))
+    ) {
+        errors.push("A valid due date is required");
+    }
+
+    if (errors.length > 0) {
+        return res.status(400).json({
+            success: false,
+            message: "Validation failed",
+            errors
+        });
+    }
+
+    next();
 };
 
 module.exports = validateTask;
