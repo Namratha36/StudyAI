@@ -1,19 +1,36 @@
+import { useState } from "react";
 import AuthContext from "./AuthContext";
-import useLocalStorage from "../hooks/useLocalStorage";
+
+import {
+    loginUser,
+    registerUser,
+    logoutUser,
+    getCurrentUser
+} from "../services/authService";
 
 export function AuthProvider({ children }) {
-    const [user, setUser] = useLocalStorage("studyai-user", null);
+    const [user, setUser] = useState(() =>
+        localStorage.getItem("token") ? getCurrentUser() : null
+    );
 
-    function login(email, password, name = "") {
-        if (!email || !password) {
-            return false;
-        }
+    async function login(email, password) {
+        const loggedInUser = await loginUser(email, password);
+        setUser(loggedInUser);
+        return loggedInUser;
+    }
 
-        setUser({ name, email });
-        return true;
+    async function register(name, email, password) {
+        const registeredUser = await registerUser(
+            name,
+            email,
+            password
+        );
+        setUser(registeredUser);
+        return registeredUser;
     }
 
     function logout() {
+        logoutUser();
         setUser(null);
     }
 
@@ -22,8 +39,9 @@ export function AuthProvider({ children }) {
             value={{
                 user,
                 login,
+                register,
                 logout,
-                isAuthenticated: !!user,
+                isAuthenticated: !!user
             }}
         >
             {children}

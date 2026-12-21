@@ -6,47 +6,55 @@ function AddTaskForm({ onAddTask }) {
     const [subject, setSubject] = useState("");
     const [priority, setPriority] = useState("medium");
     const [errors, setErrors] = useState({});
+    const [dueDate, setDueDate] = useState("");
 
-    const handleSubmit = (event) => {
-        event.preventDefault();
+const handleSubmit = async (event) => {
+    event.preventDefault();
 
-        const newErrors = {};
+    const newErrors = {};
+    if (!dueDate) {
+    newErrors.dueDate = "Due date is required";
+}
 
-        // Validate title
-        if (!title.trim()) {
-            newErrors.title = "Task title is required";
-        } else if (title.trim().length > 100) {
-            newErrors.title = "Title cannot exceed 100 characters";
-        }
+    if (!title.trim()) {
+        newErrors.title = "Task title is required";
+    } else if (title.trim().length > 100) {
+        newErrors.title = "Title cannot exceed 100 characters";
+    }
 
-        // Validate subject
-        if (!subject.trim()) {
-            newErrors.subject = "Subject is required";
-        }
+    if (!subject.trim()) {
+        newErrors.subject = "Subject is required";
+    }
 
-        setErrors(newErrors);
+    setErrors(newErrors);
 
-        // Stop submission if validation fails
-        if (Object.keys(newErrors).length > 0) {
-            return;
-        }
+    if (Object.keys(newErrors).length > 0) {
+        return;
+    }
 
-        const newTask = {
-            id: Date.now(),
-            title: title.trim(),
-            subject: subject.trim(),
-            priority,
-            status: "Pending"
-        };
+    const newTask = {
+        title: title.trim(),
+        subject: subject.trim(),
+        priority,
+        dueDate,
+        status: "Pending",
+    };
 
-        onAddTask(newTask);
+    try {
+        await onAddTask(newTask);
 
-        // Clear form after successful submission
         setTitle("");
         setSubject("");
         setPriority("medium");
         setErrors({});
-    };
+    } catch (error) {
+        setErrors((previous) => ({
+            ...previous,
+            submit: error.message || "Failed to create task",
+        }));
+    }
+};
+
 
     return (
         <section className="add-task-form" id="add-task">
@@ -91,16 +99,23 @@ function AddTaskForm({ onAddTask }) {
                     )}
                 </div>
 
-                <div className="form-group">
-                    <select
-                        value={priority}
-                        onChange={(event) => setPriority(event.target.value)}
-                    >
-                        <option value="low">Low</option>
-                        <option value="medium">Medium</option>
-                        <option value="high">High</option>
-                    </select>
-                </div>
+<div className="form-group">
+    <input
+        type="date"
+        value={dueDate}
+        onChange={(event) => {
+            setDueDate(event.target.value);
+            setErrors((previous) => ({
+                ...previous,
+                dueDate: "",
+            }));
+        }}
+    />
+
+    {errors.dueDate && (
+        <p className="error-message">{errors.dueDate}</p>
+    )}
+</div>
 
                 <button type="submit">Add Task</button>
             </form>

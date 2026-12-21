@@ -2,36 +2,52 @@
 const mongoose = require("mongoose");
 
 const validateTask = (req, res, next) => {
-    const { title, subject, subjectId, status, priority, dueDate } = req.body;
+    const {
+        title,
+        subject,
+        subjectId,
+        status,
+        priority,
+        dueDate
+    } = req.body;
 
     const errors = [];
+    const isCreate = req.method === "POST";
 
     // Validate title
-    if (typeof title !== "string" || !title.trim()) {
-        errors.push("Title is required");
-    } else if (title.trim().length > 100) {
-        errors.push("Title cannot exceed 100 characters");
+    if (isCreate || title !== undefined) {
+        if (typeof title !== "string" || !title.trim()) {
+            errors.push("Title is required");
+        } else if (title.trim().length > 100) {
+            errors.push("Title cannot exceed 100 characters");
+        }
     }
 
-    // Validate subject name or subject ID
-    const hasSubjectName =
-        typeof subject === "string" && subject.trim();
-
-    const hasSubjectId =
-        typeof subjectId === "string" &&
-        mongoose.Types.ObjectId.isValid(subjectId);
-
-    if (!hasSubjectName && !hasSubjectId) {
-        errors.push("A valid subject or subjectId is required");
-    }
-
+    // Validate subject
     if (
-        subjectId !== undefined &&
-        subjectId !== null &&
-        subjectId !== "" &&
-        !hasSubjectId
+        isCreate ||
+        subject !== undefined ||
+        subjectId !== undefined
     ) {
-        errors.push("Invalid subject ID");
+        const hasSubjectName =
+            typeof subject === "string" && subject.trim();
+
+        const hasSubjectId =
+            typeof subjectId === "string" &&
+            mongoose.Types.ObjectId.isValid(subjectId);
+
+        if (!hasSubjectName && !hasSubjectId) {
+            errors.push("A valid subject or subjectId is required");
+        }
+
+        if (
+            subjectId !== undefined &&
+            subjectId !== null &&
+            subjectId !== "" &&
+            !hasSubjectId
+        ) {
+            errors.push("Invalid subject ID");
+        }
     }
 
     // Validate status
@@ -46,7 +62,9 @@ const validateTask = (req, res, next) => {
             typeof status !== "string" ||
             !validStatuses.includes(status.toLowerCase())
         ) {
-            errors.push("Status must be pending, completed, or in-progress");
+            errors.push(
+                "Status must be pending, completed, or in-progress"
+            );
         } else {
             req.body.status = status.toLowerCase();
         }
@@ -55,24 +73,28 @@ const validateTask = (req, res, next) => {
     // Validate priority
     const validPriorities = ["high", "medium", "low"];
 
-    if (
-        typeof priority !== "string" ||
-        !validPriorities.includes(priority.toLowerCase())
-    ) {
-        errors.push("Priority must be High, Medium, or Low");
-    } else {
-        req.body.priority =
-            priority.charAt(0).toUpperCase() +
-            priority.slice(1).toLowerCase();
+    if (isCreate || priority !== undefined) {
+        if (
+            typeof priority !== "string" ||
+            !validPriorities.includes(priority.toLowerCase())
+        ) {
+            errors.push("Priority must be High, Medium, or Low");
+        } else {
+            req.body.priority =
+                priority.charAt(0).toUpperCase() +
+                priority.slice(1).toLowerCase();
+        }
     }
 
     // Validate due date
-    if (
-        typeof dueDate !== "string" ||
-        !dueDate.trim() ||
-        Number.isNaN(Date.parse(dueDate))
-    ) {
-        errors.push("A valid due date is required");
+    if (isCreate || dueDate !== undefined) {
+        if (
+            typeof dueDate !== "string" ||
+            !dueDate.trim() ||
+            Number.isNaN(Date.parse(dueDate))
+        ) {
+            errors.push("A valid due date is required");
+        }
     }
 
     if (errors.length > 0) {
