@@ -1,3 +1,4 @@
+
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useTasks } from "../context/useTasks";
 
@@ -8,7 +9,7 @@ function TaskDetail() {
     const { tasks, updateTask, deleteTask } = useTasks();
 
     const task = tasks.find(
-        (item) => String(item.id) === id
+        (item) => String(item._id) === id
     );
 
     if (!task) {
@@ -22,8 +23,8 @@ function TaskDetail() {
 
     async function handleComplete() {
         try {
-            await updateTask(task.id, {
-                status: "Completed",
+            await updateTask(task._id, {
+                status: "completed",
             });
         } catch (error) {
             console.error("Failed to update task:", error);
@@ -32,7 +33,7 @@ function TaskDetail() {
 
     async function handleDelete() {
         try {
-            await deleteTask(task.id);
+            await deleteTask(task._id);
             navigate("/dashboard");
         } catch (error) {
             console.error("Failed to delete task:", error);
@@ -49,7 +50,10 @@ function TaskDetail() {
             <p>Priority: {task.priority}</p>
             <p>Status: {task.status}</p>
 
-            <button onClick={handleComplete}>
+            <button
+                onClick={handleComplete}
+                disabled={task.status === "completed"}
+            >
                 Mark as Completed
             </button>
 

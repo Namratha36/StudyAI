@@ -38,27 +38,19 @@ function Dashboard() {
 
     // Synchronize fetched tasks with TaskContext
    useEffect(() => {
-    if (
-        Array.isArray(fetchedTasks) &&
-        (fetchedTasks.length > 0 || tasks.length === 0)
-    ) {
+    if (Array.isArray(fetchedTasks)) {
         replaceTasks(fetchedTasks);
     }
-}, [fetchedTasks, tasks.length, replaceTasks]);
+}, [fetchedTasks, replaceTasks]);
 
 async function handleAddTask(newTask) {
-    try {
-        const savedTask = await createTask(newTask);
+    const savedTask = await createTask(newTask);
 
-        replaceTasks([
-            ...tasks,
-            savedTask,
-        ]);
-    } catch (error) {
-        console.error("Failed to create task:", error);
-    }
+    replaceTasks([
+        ...tasks,
+        savedTask,
+    ]);
 }
-
 
     function handleLogout() {
         logout();

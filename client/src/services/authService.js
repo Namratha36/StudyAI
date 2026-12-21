@@ -1,60 +1,43 @@
+import { apiClient } from "./api";
+
 const USER_KEY = "studyai-user";
 const TOKEN_KEY = "token";
 
-// Simulate API delay
-const delay = (ms = 500) =>
-    new Promise((resolve) => setTimeout(resolve, ms));
+function saveSession(data) {
+    if (!data.token || !data.user) {
+        throw new Error("Invalid authentication response");
+    }
 
-// Register a user
+    localStorage.setItem(TOKEN_KEY, data.token);
+    localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+
+    return data.user;
+}
+
 export async function registerUser(name, email, password) {
-    await delay();
+    const data = await apiClient("/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ name, email, password })
+    });
 
-    if (!name.trim() || !email.trim() || !password.trim()) {
-        throw new Error("All fields are required.");
-    }
-
-    const user = { name, email };
-
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
-    localStorage.setItem(TOKEN_KEY, "mock-studyai-token");
-
-    return user;
+    return saveSession(data);
 }
 
-// Login a user
 export async function loginUser(email, password) {
-    await delay();
+    const data = await apiClient("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password })
+    });
 
-    if (!email.trim() || !password.trim()) {
-        throw new Error("Email and password are required.");
-    }
-
-    const user = {
-        name: email.split("@")[0],
-        email,
-    };
-
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
-    localStorage.setItem(TOKEN_KEY, "mock-studyai-token");
-
-    return user;
+    return saveSession(data);
 }
 
-// Logout a user
-export async function logoutUser() {
-    await delay();
-
-    localStorage.removeItem(USER_KEY);
+export function logoutUser() {
     localStorage.removeItem(TOKEN_KEY);
-
-    return { success: true };
+    localStorage.removeItem(USER_KEY);
 }
 
-// Get the currently logged-in user
-export async function getCurrentUser() {
-    await delay();
-
+export function getCurrentUser() {
     const storedUser = localStorage.getItem(USER_KEY);
-
     return storedUser ? JSON.parse(storedUser) : null;
 }

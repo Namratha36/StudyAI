@@ -1,3 +1,4 @@
+
 import React from "react";
 import { Link } from "react-router-dom";
 import { useTasks } from "../context/useTasks";
@@ -14,10 +15,14 @@ function TaskCard({ task }) {
     const priorityColor =
         priorityColors[(task.priority || "").toLowerCase()] || "gray";
 
-    const handleStatusChange = (event) => {
-        updateTask(task.id, {
-            status: event.target.value,
-        });
+    const handleStatusChange = async (event) => {
+        try {
+            await updateTask(task._id, {
+                status: event.target.value,
+            });
+        } catch (error) {
+            console.error("Failed to update task:", error);
+        }
     };
 
     return (
@@ -37,15 +42,14 @@ function TaskCard({ task }) {
 
             <div className="task-actions">
                 <select
-                    value={task.status || "Pending"}
-                    onChange={handleStatusChange}
-                >
-                    <option value="Pending">Pending</option>
-                    <option value="In-Progress">In-Progress</option>
-                    <option value="Completed">Completed</option>
-                </select>
-
-                <Link to={`/tasks/${task.id}`}>
+    value={task.status || "pending"}
+    onChange={handleStatusChange}
+>
+    <option value="pending">Pending</option>
+    <option value="in-progress">In-Progress</option>
+    <option value="completed">Completed</option>
+</select>
+                <Link to={`/tasks/${task._id}`}>
                     View Details
                 </Link>
             </div>

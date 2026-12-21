@@ -28,7 +28,15 @@ dotenv.config();
 const app = express();
 
 // Global middleware
-app.use(cors());
+// Global middleware
+app.use(
+    cors({
+        origin: process.env.CLIENT_URL || "http://localhost:5173",
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allowedHeaders: ["Content-Type", "Authorization"],
+    })
+);
+
 app.use(express.json());
 app.use(logger);
 
