@@ -1,29 +1,55 @@
 
 import { useState, useCallback } from "react";
 import TaskContext from "./TaskContext";
-import useLocalStorage from "../hooks/useLocalStorage";
 
 import {
+    getTasks as getTasksService,
+    createTask as createTaskService,
     updateTask as updateTaskService,
     deleteTask as deleteTaskService,
 } from "../services/taskService";
 
 export function TaskProvider({ children }) {
-    const [tasks, setTasks] = useLocalStorage("studyai-tasks", []);
+    const [tasks, setTasks] = useState([]);
     const [filter, setFilter] = useState("All");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
 
-    const addTask = useCallback((newTask) => {
+    // Fetch tasks from the backend
+    const fetchTasks = useCallback(async () => {
+        try {
+            setLoading(true);
+            setError("");
+
+            const fetchedTasks = await getTasksService();
+
+            setTasks(fetchedTasks);
+        } catch (error) {
+            setError(error.message || "Failed to fetch tasks");
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    // Create a task
+    const addTask = async (newTask) => {
+        const savedTask = await createTaskService(newTask);
+
         setTasks((previousTasks) => [
             ...previousTasks,
-            newTask,
+            savedTask,
         ]);
-    }, [setTasks]);
 
+        return savedTask;
+    };
+
+    // Replace tasks after fetching
     const replaceTasks = useCallback((updatedTasks) => {
         setTasks(updatedTasks);
-    }, [setTasks]);
+    }, []);
 
-    async function updateTask(taskId, updatedFields) {
+    // Update a task
+    const updateTask = async (taskId, updatedFields) => {
         const updatedTask = await updateTaskService(
             taskId,
             updatedFields
@@ -38,9 +64,10 @@ export function TaskProvider({ children }) {
         );
 
         return updatedTask;
-    }
+    };
 
-    async function deleteTask(taskId) {
+    // Delete a task
+    const deleteTask = async (taskId) => {
         await deleteTaskService(taskId);
 
         setTasks((previousTasks) =>
@@ -48,12 +75,15 @@ export function TaskProvider({ children }) {
                 (task) => String(task._id) !== String(taskId)
             )
         );
-    }
+    };
 
+    // Filter tasks by status
     const filteredTasks =
         filter === "All"
             ? tasks
-            : tasks.filter((task) => task.status === filter);
+            : tasks.filter(
+                (task) => task.status === filter
+            );
 
     return (
         <TaskContext.Provider
@@ -64,8 +94,11 @@ export function TaskProvider({ children }) {
                 updateTask,
                 deleteTask,
                 replaceTasks,
+                fetchTasks,
                 filter,
                 setFilter,
+                loading,
+                error,
             }}
         >
             {children}

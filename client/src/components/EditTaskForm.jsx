@@ -2,12 +2,21 @@
 import { useState } from "react";
 
 function EditTaskForm({ task, onUpdateTask, onCancel }) {
-    const [title, setTitle] = useState(task.title);
-    const [subject, setSubject] = useState(task.subject);
-    const [priority, setPriority] = useState(task.priority);
+    const [title, setTitle] = useState(task.title || "");
+    const [subject, setSubject] = useState(task.subject || "");
+    const [priority, setPriority] = useState(
+        (task.priority || "medium").toLowerCase()
+    );
+    const [status, setStatus] = useState(
+        (task.status || "pending").toLowerCase()
+    );
+    const [dueDate, setDueDate] = useState(
+        task.dueDate ? task.dueDate.slice(0, 10) : ""
+    );
     const [errors, setErrors] = useState({});
+    const [saving, setSaving] = useState(false);
 
-    const handleSubmit = (event) => {
+    const handleSubmit = async (event) => {
         event.preventDefault();
 
         const newErrors = {};
@@ -22,20 +31,34 @@ function EditTaskForm({ task, onUpdateTask, onCancel }) {
             newErrors.subject = "Subject is required";
         }
 
+        if (!dueDate) {
+            newErrors.dueDate = "Due date is required";
+        }
+
         setErrors(newErrors);
 
         if (Object.keys(newErrors).length > 0) {
             return;
         }
 
-        const updatedTask = {
-            ...task,
-            title: title.trim(),
-            subject: subject.trim(),
-            priority
-        };
+        try {
+            setSaving(true);
 
-        onUpdateTask(updatedTask);
+            await onUpdateTask({
+                title: title.trim(),
+                subject: subject.trim(),
+                priority,
+                status,
+                dueDate,
+            });
+        } catch (error) {
+            setErrors((previous) => ({
+                ...previous,
+                submit: error.message || "Failed to update task",
+            }));
+        } finally {
+            setSaving(false);
+        }
     };
 
     return (
@@ -44,16 +67,17 @@ function EditTaskForm({ task, onUpdateTask, onCancel }) {
 
             <form onSubmit={handleSubmit}>
                 <div className="form-group">
+                    <label>Task Title</label>
                     <input
                         type="text"
                         placeholder="Enter task title"
                         value={title}
-                        maxLength={101}
+                        maxLength={100}
                         onChange={(event) => {
                             setTitle(event.target.value);
                             setErrors((previous) => ({
                                 ...previous,
-                                title: ""
+                                title: "",
                             }));
                         }}
                     />
@@ -63,6 +87,7 @@ function EditTaskForm({ task, onUpdateTask, onCancel }) {
                 </div>
 
                 <div className="form-group">
+                    <label>Subject</label>
                     <input
                         type="text"
                         placeholder="Enter subject"
@@ -71,7 +96,7 @@ function EditTaskForm({ task, onUpdateTask, onCancel }) {
                             setSubject(event.target.value);
                             setErrors((previous) => ({
                                 ...previous,
-                                subject: ""
+                                subject: "",
                             }));
                         }}
                     />
@@ -81,9 +106,12 @@ function EditTaskForm({ task, onUpdateTask, onCancel }) {
                 </div>
 
                 <div className="form-group">
+                    <label>Priority</label>
                     <select
                         value={priority}
-                        onChange={(event) => setPriority(event.target.value)}
+                        onChange={(event) =>
+                            setPriority(event.target.value)
+                        }
                     >
                         <option value="low">Low</option>
                         <option value="medium">Medium</option>
@@ -91,7 +119,48 @@ function EditTaskForm({ task, onUpdateTask, onCancel }) {
                     </select>
                 </div>
 
-                <button type="submit">Save Changes</button>
+                <div className="form-group">
+                    <label>Status</label>
+                    <select
+                        value={status}
+                        onChange={(event) =>
+                            setStatus(event.target.value)
+                        }
+                    >
+                        <option value="pending">Pending</option>
+                        <option value="in-progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                </div>
+
+                <div className="form-group">
+                    <label>Due Date</label>
+                    <input
+                        type="date"
+                        value={dueDate}
+                        onChange={(event) => {
+                            setDueDate(event.target.value);
+                            setErrors((previous) => ({
+                                ...previous,
+                                dueDate: "",
+                            }));
+                        }}
+                    />
+                    {errors.dueDate && (
+                        <p className="error-message">
+                            {errors.dueDate}
+                        </p>
+                    )}
+                </div>
+
+                {errors.submit && (
+                    <p className="error-message">{errors.submit}</p>
+                )}
+
+                <button type="submit" disabled={saving}>
+                    {saving ? "Saving..." : "Save Changes"}
+                </button>
+
                 <button type="button" onClick={onCancel}>
                     Cancel
                 </button>
