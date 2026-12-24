@@ -15,6 +15,7 @@ export async function getTasks(params = {}) {
 // Get one task
 export async function getTaskById(id) {
     const response = await apiClient(`/tasks/${id}`);
+
     return response.data;
 }
 

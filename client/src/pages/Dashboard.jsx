@@ -1,6 +1,7 @@
+
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getTasks, createTask } from "../services/taskService";
+
 import { useAuth } from "../context/useAuth";
 import { useTasks } from "../context/useTasks";
 
@@ -11,64 +12,52 @@ import ErrorMessage from "../components/ErrorMessage";
 import EmptyState from "../components/EmptyState";
 import StatsBar from "../components/StatsBar";
 
-import useFetch from "../hooks/useFetch";
-
-
 function Dashboard() {
     const { user, logout } = useAuth();
 
     const {
-    tasks,
-    filteredTasks,
-    replaceTasks,
-    filter,
-    setFilter,
-} = useTasks();
-
-
+        tasks,
+        filteredTasks,
+        addTask,
+        fetchTasks,
+        filter,
+        setFilter,
+        loading,
+        error,
+    } = useTasks();
 
     const navigate = useNavigate();
 
-    const {
-        data: fetchedTasks,
-        loading,
-        error,
-        refetch,
-    } = useFetch(getTasks);
+    // Fetch tasks when the dashboard loads
+    useEffect(() => {
+        fetchTasks();
+    }, [fetchTasks]);
 
-    // Synchronize fetched tasks with TaskContext
-   useEffect(() => {
-    if (Array.isArray(fetchedTasks)) {
-        replaceTasks(fetchedTasks);
+    // Create a task through TaskContext
+    async function handleAddTask(newTask) {
+        await addTask(newTask);
     }
-}, [fetchedTasks, replaceTasks]);
 
-async function handleAddTask(newTask) {
-    const savedTask = await createTask(newTask);
-
-    replaceTasks([
-        ...tasks,
-        savedTask,
-    ]);
-}
-
+    // Logout
     function handleLogout() {
         logout();
         navigate("/login");
     }
 
     const filters = [
-        "All",
-        "Pending",
-        "In-Progress",
-        "Completed",
+        { label: "All", value: "All" },
+        { label: "Pending", value: "pending" },
+        { label: "In Progress", value: "in-progress" },
+        { label: "Completed", value: "completed" },
     ];
 
     return (
         <div className="container">
             <h1>StudyAI Dashboard</h1>
 
-            <h2>Welcome, {user?.name || user?.email}!</h2>
+            <h2>
+                Welcome, {user?.name || user?.email}!
+            </h2>
 
             <button onClick={handleLogout}>
                 Logout
@@ -80,21 +69,22 @@ async function handleAddTask(newTask) {
 
             <h2>Add a New Task</h2>
 
-           <AddTaskForm onAddTask={handleAddTask} />
+            <AddTaskForm onAddTask={handleAddTask} />
 
             <h2>Your Tasks</h2>
 
             <div>
                 {filters.map((item) => (
                     <button
-                        key={item}
-                        onClick={() => setFilter(item)}
+                        key={item.value}
+                        onClick={() => setFilter(item.value)}
                         style={{
                             margin: "5px",
-                            fontWeight: filter === item ? "bold" : "normal",
+                            fontWeight:
+                                filter === item.value ? "bold" : "normal",
                         }}
                     >
-                        {item}
+                        {item.label}
                     </button>
                 ))}
             </div>
@@ -104,7 +94,7 @@ async function handleAddTask(newTask) {
             {error && (
                 <ErrorMessage
                     message={error}
-                    onRetry={refetch}
+                    onRetry={fetchTasks}
                 />
             )}
 
