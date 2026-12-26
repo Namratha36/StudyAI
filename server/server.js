@@ -1,7 +1,7 @@
-
+const dotenv = require("dotenv");
+dotenv.config();
 const express = require("express");
 const authRoutes = require("./routes/authRoutes");
-const dotenv = require("dotenv");
 const cors = require("cors");
 
 // Import database connection
@@ -11,6 +11,7 @@ const connectDB = require("./config/database");
 const taskRoutes = require("./routes/taskRoutes");
 const subjectRoutes = require("./routes/subjectRoutes");
 const statsRoutes = require("./routes/statsRoutes");
+const aiRoutes = require("./routes/aiRoutes");
 
 
 // Import middleware
@@ -22,7 +23,7 @@ const {
 } = require("./middleware/errorHandler");
 
 // Load environment variables
-dotenv.config();
+// dotenv.config();
 
 // Initialize Express application
 const app = express();
@@ -58,6 +59,9 @@ app.use("/api/subjects", subjectRoutes);
 
 // Dashboard statistics API
 app.use("/api/stats", statsRoutes);
+
+// AI Study Assistant API routes
+app.use("/api/ai", aiRoutes);
 
 // Handle invalid routes
 app.use(notFound);
