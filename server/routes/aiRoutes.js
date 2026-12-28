@@ -13,6 +13,7 @@ const {
     recommendTasksController,
     streamChatController,
     askWithRAGController,
+    runAIAgentController,
 } = require("../controllers/aiController");
 
 
@@ -44,6 +45,8 @@ router.post("/recommend", recommendTasksController);
 
 // POST /api/ai/ask
 router.post("/ask", askWithRAGController);
+
+router.post("/agent", runAIAgentController);
 
 
 module.exports = router;
