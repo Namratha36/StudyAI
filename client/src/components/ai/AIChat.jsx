@@ -35,14 +35,14 @@ function AIChat() {
     ]);
 
     try {
-      const response = await fetch(`${API_URL}/api/ai/ask`, {
+      const response = await fetch(`${API_URL}/api/ai/agent`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          question: userQuestion,
+          message: userQuestion,
         }),
       });
 
@@ -55,9 +55,7 @@ function AIChat() {
       }
 
       const answer =
-        data.data?.answer ||
-        data.data?.response ||
-        "No answer was returned.";
+        data.data?.reply || "No answer was returned.";
 
       setMessages((previous) => {
         const updated = [...previous];
@@ -65,7 +63,7 @@ function AIChat() {
         updated[updated.length - 1] = {
           role: "assistant",
           content: answer,
-          sources: data.data?.sources || [],
+          toolCalls: data.data?.toolCalls || [],
         };
 
         return updated;
@@ -94,13 +92,13 @@ function AIChat() {
       </h2>
 
       <p className="mb-4 text-sm text-gray-500">
-        Ask questions about your uploaded PDFs and learn concepts with AI.
+        Ask questions, create study tasks, update task status, and check your progress.
       </p>
 
       <div className="mb-4 flex min-h-80 flex-col gap-3 overflow-y-auto rounded-lg bg-gray-50 p-4">
         {messages.length === 0 && (
           <p className="m-auto text-center text-gray-400">
-            Ask a question about your uploaded study materials.
+            Try: "Add a task to study closures."
           </p>
         )}
 
@@ -119,10 +117,18 @@ function AIChat() {
 
             {message.content}
 
-            {message.sources?.length > 0 && (
-              <p className="mt-2 border-t border-gray-200 pt-2 text-xs text-gray-500">
-                Answer based on your uploaded study materials.
-              </p>
+            {message.toolCalls?.length > 0 && (
+              <div className="mt-3 border-t border-gray-200 pt-2">
+                <p className="mb-1 text-xs font-semibold text-gray-500">
+                  Actions performed
+                </p>
+
+                {message.toolCalls.map((tool, toolIndex) => (
+                  <p key={toolIndex} className="text-xs text-gray-500">
+                    {tool.name}: {tool.success ? "Successful" : "Failed"}
+                  </p>
+                ))}
+              </div>
             )}
           </div>
         ))}
@@ -139,7 +145,7 @@ function AIChat() {
           type="text"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
-          placeholder="Ask something about your uploaded PDF..."
+          placeholder="Ask StudyAI to manage your study tasks..."
           maxLength={2000}
           disabled={loading}
           className="min-w-0 flex-1 rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-gray-600"

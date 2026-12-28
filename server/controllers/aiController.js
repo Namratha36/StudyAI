@@ -1,3 +1,4 @@
+const { runAIAgent } = require("../services/aiAgentService");
 const {
     explainTopic,
     generateQuiz,
@@ -224,6 +225,36 @@ async function askWithRAGController(req, res) {
     }
 }
 
+/**
+ * Handles AI agent requests for task management.
+ */
+const runAIAgentController = async (req, res) => {
+    try {
+        const { message } = req.body;
+
+        if (!message || typeof message !== "string" || !message.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a message."
+            });
+        }
+
+        const result = await runAIAgent(message, req.user.id);
+
+        return res.status(200).json({
+            success: true,
+            data: result
+        });
+    } catch (error) {
+        console.error("AI Agent Error:", error);
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || "AI agent request failed."
+        });
+    }
+};
+
 module.exports = {
     explainTopicController,
     generateQuizController,
@@ -231,4 +262,5 @@ module.exports = {
     recommendTasksController,
     streamChatController,
     askWithRAGController,
+    runAIAgentController
 };
