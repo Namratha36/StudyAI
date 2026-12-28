@@ -5,6 +5,8 @@ const {
     recommendTasks,
 } = require("../services/aiService");
 
+const { askWithRAG } = require("../services/ragService");
+
 // Common error handler
 function handleAIError(res, error) {
     console.error("AI Controller Error:", error.message);
@@ -13,6 +15,48 @@ function handleAIError(res, error) {
         success: false,
         message: error.message || "Something went wrong with the AI service.",
     });
+}
+
+const { streamChatResponse } = require("../services/aiService");
+
+async function streamChatController(req, res) {
+    const { question } = req.body;
+
+    if (
+        typeof question !== "string" ||
+        !question.trim() ||
+        question.length > 2000
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: "Please provide a question between 1 and 2000 characters.",
+        });
+    }
+
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+
+    res.flushHeaders();
+
+    try {
+        await streamChatResponse(question.trim(), (text) => {
+            res.write(`data: ${JSON.stringify({ text })}\n\n`);
+        });
+
+        res.write("event: done\ndata: {}\n\n");
+        res.end();
+    } catch (error) {
+        if (!res.destroyed) {
+            res.write(
+                `event: error\ndata: ${JSON.stringify({
+                    message: error.message || "AI response failed.",
+                })}\n\n`
+            );
+            res.end();
+        }
+    }
 }
 
 // 1. Explain a topic
@@ -134,12 +178,46 @@ async function recommendTasksController(req, res) {
             });
         }
 
-        const recommendations = await recommendTasks({ subjects, tasks });
+        const recommendations = await recommendTasks({
+            subjects,
+            tasks,
+        });
 
         return res.status(200).json({
             success: true,
             message: "Study recommendations generated successfully.",
-            data: { recommendations },
+            data: recommendations,
+        });
+    } catch (error) {
+        return handleAIError(res, error);
+    }
+}
+
+// 5. Ask questions using uploaded PDF notes
+async function askWithRAGController(req, res) {
+    try {
+        const { question } = req.body;
+
+        if (
+            typeof question !== "string" ||
+            !question.trim() ||
+            question.length > 2000
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a question between 1 and 2000 characters.",
+            });
+        }
+
+        const result = await askWithRAG(
+            question.trim(),
+            req.user.id
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Question answered using your study notes.",
+            data: result,
         });
     } catch (error) {
         return handleAIError(res, error);
@@ -151,4 +229,6 @@ module.exports = {
     generateQuizController,
     summarizeNotesController,
     recommendTasksController,
+    streamChatController,
+    askWithRAGController,
 };

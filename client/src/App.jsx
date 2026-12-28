@@ -5,6 +5,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import TaskDetail from "./pages/TaskDetail";
+import AI from "./pages/AI.jsx";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import GuestRoute from "./components/GuestRoute";
@@ -48,6 +49,15 @@ function App() {
         element={
           <ProtectedRoute>
             <TaskDetail />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/ai"
+        element={
+          <ProtectedRoute>
+            <AI />
           </ProtectedRoute>
         }
       />

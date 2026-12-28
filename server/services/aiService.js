@@ -2,6 +2,11 @@ const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
 let aiClient;
 
+const {
+    quizSchema,
+    recommendationsSchema,
+} = require("../validators/aiSchemas");
+
 async function getAIClient() {
     if (!process.env.GEMINI_API_KEY) {
         const error = new Error("Gemini API key is not configured");
@@ -53,6 +58,43 @@ async function generateAIResponse(prompt, config = {}) {
     }
 }
 
+async function streamChatResponse(question, onChunk) {
+    const ai = await getAIClient();
+
+    const prompt = `
+        You are StudyAI, a helpful AI study assistant.
+
+        Answer the student's question using simple English.
+        Explain concepts step by step and include examples when useful.
+
+        Student question:
+        ${question}
+    `;
+
+    try {
+        const stream = await ai.models.generateContentStream({
+            model: MODEL,
+            contents: prompt,
+        });
+
+        for await (const chunk of stream) {
+            const text = chunk.text;
+
+            if (text) {
+                onChunk(text);
+            }
+        }
+    } catch (error) {
+        console.error("Gemini streaming error:", error.message);
+
+        const streamError = new Error(
+            "Failed to generate the AI response."
+        );
+        streamError.statusCode = 502;
+        throw streamError;
+    }
+}
+
 async function explainTopic(topic, level = "beginner") {
     const prompt = `
         Explain "${topic}" to a ${level}-level student.
@@ -68,7 +110,7 @@ async function generateQuiz(topic, numberOfQuestions = 5) {
         Create exactly ${numberOfQuestions} multiple-choice questions
         about "${topic}".
 
-        Return only valid JSON:
+        Return only valid JSON in this structure:
         {
           "topic": "${topic}",
           "questions": [
@@ -97,35 +139,20 @@ async function generateQuiz(topic, numberOfQuestions = 5) {
     });
 
     try {
-        const quiz = JSON.parse(response);
+        const parsed = JSON.parse(response);
+        const validated = quizSchema.parse(parsed);
 
-        if (
-            !quiz ||
-            !Array.isArray(quiz.questions) ||
-            quiz.questions.length !== numberOfQuestions
-        ) {
-            throw new Error("Invalid quiz structure");
+        if (validated.questions.length !== numberOfQuestions) {
+            throw new Error("Incorrect number of quiz questions");
         }
 
-        for (const question of quiz.questions) {
-            if (
-                !question.question ||
-                !question.options ||
-                !["A", "B", "C", "D"].every(
-                    key => typeof question.options[key] === "string"
-                ) ||
-                !["A", "B", "C", "D"].includes(question.correctAnswer) ||
-                !question.explanation
-            ) {
-                throw new Error("Invalid quiz question");
-            }
-        }
-
-        return quiz;
-    } catch {
-        const error = new Error("Gemini returned invalid quiz JSON");
-        error.statusCode = 502;
-        throw error;
+        return validated;
+    } catch (error) {
+        const validationError = new Error(
+            "Gemini returned invalid quiz data."
+        );
+        validationError.statusCode = 502;
+        throw validationError;
     }
 }
 
@@ -152,17 +179,80 @@ async function recommendTasks({ subjects = [], tasks = [] }) {
         ${JSON.stringify(tasks)}
 
         Recommend 3 to 5 useful study tasks.
-        Prioritise pending work, avoid duplicates,
-        and provide a short reason for each recommendation.
-        Use simple English.
+        Prioritise pending work and avoid duplicates.
+
+        Return only valid JSON:
+        {
+          "recommendations": [
+            {
+              "title": "Study JavaScript arrays",
+              "reason": "You have not completed this topic.",
+              "priority": "High"
+            }
+          ]
+        }
+
+        Priority must be Low, Medium or High.
+        Do not include Markdown.
     `;
 
-    return generateAIResponse(prompt);
+    const response = await generateAIResponse(prompt, {
+        responseMimeType: "application/json",
+        temperature: 0.4,
+    });
+
+    try {
+        const parsed = JSON.parse(response);
+        return recommendationsSchema.parse(parsed);
+    } catch (error) {
+        const validationError = new Error(
+            "Gemini returned invalid recommendation data."
+        );
+        validationError.statusCode = 502;
+        throw validationError;
+    }
 }
 
+// Generate an embedding for a document chunk or question
+async function generateEmbedding(text, taskType = "RETRIEVAL_DOCUMENT") {
+    try {
+        const ai = await getAIClient();
+
+        const response = await ai.models.embedContent({
+            model: "gemini-embedding-001",
+            contents: text,
+            config: {
+                taskType,
+                outputDimensionality: 768,
+            },
+        });
+
+        const embedding = response.embeddings?.[0]?.values;
+
+        if (!embedding || embedding.length === 0) {
+            throw new Error("Gemini returned an empty embedding.");
+        }
+
+        return embedding;
+    } catch (error) {
+        console.error("Embedding error:", error.message);
+
+        const embeddingError = new Error(
+            "Failed to generate text embedding."
+        );
+
+        embeddingError.statusCode = 502;
+        throw embeddingError;
+    }
+}
+
+
 module.exports = {
+    generateAIResponse,
     explainTopic,
     generateQuiz,
     summarizeNotes,
     recommendTasks,
+    streamChatResponse,
+    generateEmbedding,
 };
